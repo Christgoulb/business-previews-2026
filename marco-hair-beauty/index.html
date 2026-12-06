@@ -577,16 +577,23 @@ document.documentElement.setAttribute('data-group',grp);document.documentElement
 </script>
 <!-- grm-scan-ping -->
 <script>
-/* Gold River: ping Chris's GHL when a preview is opened (once per visitor per page per day) */
+/* Gold River: ping Chris's GHL when a preview is opened by a real person (once per visitor per page per day).
+   Only fires after real interaction (touch/click/scroll/key/mouse move) AND 6s on the visible page, so crawlers,
+   link checkers and screenshot tools that merely load the page no longer trigger "Call now" alerts. */
 (function(){try{
 if(window.self!==window.top)return; /* ignore carousel/iframe embeds */
 var q=location.search,ls=window.localStorage;
 if(/[?&]me=1/.test(q))ls.setItem('grm_me','1'); /* open once with ?me=1 to mute your own browser */
 if(ls.getItem('grm_me'))return;
-if(/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|telegram|discord|headless|lighthouse/i.test(navigator.userAgent))return;
 if(navigator.webdriver||location.hostname!=='business-previews-2026.vercel.app')return; /* automated browsers and local/test copies */
+if(/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|telegram|discord|headless|lighthouse|monitor|pingdom|uptime|python|curl|axios|node-fetch|go-http|scrapy|screenshot|puppeteer|playwright|selenium|phantom|vercel|gtmetrix|pagespeed/i.test(navigator.userAgent))return;
 var k='grm_ping_'+location.pathname+'_'+new Date().toISOString().slice(0,10);
-if(ls.getItem(k))return;ls.setItem(k,'1');
+if(ls.getItem(k))return;
+var human=false,waited=false,sent=false;
+function send(){
+if(sent||!human||!waited)return;
+if(document.visibilityState&&document.visibilityState!=='visible')return;
+sent=true;ls.setItem(k,'1');
 var b=(window.D&&D.b)||{},ref=document.referrer||'';
 var slug=location.pathname.split('/').filter(Boolean).pop()||'';
 var src=/[?&]s=xmas/.test(q)?'Christmas card QR scan':/[?&]s=qr/.test(q)?'QR scan':(ref?'link from '+ref.replace(/^https?:\/\//,'').split('/')[0]:'QR scan or typed link');
@@ -594,6 +601,10 @@ var d={business:b.name||slug,slug:slug,lead:b.lead||'',phone:b.phone||'',phoneTe
 var H='https://services.leadconnectorhq.com/hooks/hWSIme6JCT71Wbw3L9IX/webhook-trigger/a7739024-d49d-48be-8e0b-45149c2825a5';
 fetch(H,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),keepalive:true})
 .catch(function(){fetch(H,{method:'POST',mode:'no-cors',body:new URLSearchParams(d),keepalive:true});});
+}
+['touchstart','pointerdown','mousedown','keydown','wheel','scroll'].forEach(function(e){window.addEventListener(e,function(){if(e==='scroll'&&!(window.scrollY>40))return;human=true;send();},{passive:true,once:false});});
+setTimeout(function(){waited=true;send();},6000);
+document.addEventListener('visibilitychange',send);
 }catch(e){}})();
 </script>
 <!-- vercel-web-analytics -->
